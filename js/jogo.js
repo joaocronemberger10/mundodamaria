@@ -13,11 +13,11 @@ import { S, carrega, lugar, salva, salvaJa, aoSalvar, album, guardaFoto } from '
 import * as som from './audio.js';
 
 const $ = id => document.getElementById(id), jogo = $('jogo'), tela = $('c'), medidas = $('medidas'), IDS = LUGARES.map(l => l.id), dorme = ms => new Promise(r => setTimeout(r, ms)), quadros = n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f() });
-let M, fx, P, letra, mundo, ed, T, modo = '', volta = null, ocupado = false, em = false, ant = 0, tMapa = 0, tDica = 0, alt = 8.2, cy = 1.5, altA = 8.2, cyA = 1.5, tio = null, dedoMapa = null, dedoEd = null; const trab = [], _v = new THREE.Vector3(), _n = new THREE.Vector3();
+let M, fx, P, letra, mundo, ed, T, modo = '', volta = null, ocupado = false, em = false, topo = 0, ant = 0, tMapa = 0, tDica = 0, alt = 8.2, cy = 1.5, altA = 8.2, cyA = 1.5, tio = null, dedoMapa = null, dedoEd = null; const trab = [], _v = new THREE.Vector3(), _n = new THREE.Vector3();
 
 /* ---------- a ponte entre os cenários e o jogo ---------- */
 const J = {
-  W: 0, H: 0, seg: { l: 0, r: 0, t: 0, b: 0 }, local: e => em ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }, naTela: p => { _n.copy(p).project(M.cam); return { x: (_n.x + 1) / 2 * M.w, y: (1 - _n.y) / 2 * M.h } }, u: 1, centro: () => (J.seg.l + J.W * .47 - J.seg.r * .5 - 14 * J.u) / 2 / J.W,
+  W: 0, H: 0, seg: { l: 0, r: 0, t: 0, b: 0 }, local: e => em ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY - topo }, naTela: p => { _n.copy(p).project(M.cam); return { x: (_n.x + 1) / 2 * M.w, y: (1 - _n.y) / 2 * M.h } }, u: 1, centro: () => (J.seg.l + J.W * .47 - J.seg.r * .5 - 14 * J.u) / 2 / J.W,
   estado: id => lugar(id).v, salva, som: n => som.toca(n), efeito: (t, p, n, o) => fx.solta(t, p, n, o), nasce: (...a) => mundo.nasce(...a), clima: (n, d) => M.clima(n, d), anima, curva, depois: espera, ponto(x, y, z, c, i) { M.ponto.position.set(x, y, z); M.ponto.color.set(c); M.ponto.intensity = i },
   quem: s => mundo.gente.filter(p => p.sup === s && p.est === 'sup' && !p.tr).map(p => ({ b: p.b, vaga: p.vaga || 0 })), gente: () => mundo.gente.map(p => p.b), principal: () => mundo.principal().b, voz(b, n) { const d = som.voz(n, b.v.voz); if (n !== 'tio') b.fala(d ? Math.min(d, 1.4) : .5); return d },
   semChapeu(b, s) { mundo.semChapeu(b.p, s) }, musica: () => som.tocando(), radio() { som.musica(!som.tocando()) }, balada(v) { if (!!v !== som.tocando()) som.musica(!!v) }, batida: () => som.batida(), nota: f => som.tecla(f), cabeloNovo(b) { mundo.cabelo(b.p, { cab: (b.v.cab + 1 + Math.floor(Math.random() * (QTD.cab - 2))) % (QTD.cab - 1), cabCor: Math.floor(Math.random() * QTD.cabCor), ponta: Math.random() < .5 ? 1 + Math.floor(Math.random() * QTD.cabCor) : 0 }) },
@@ -63,10 +63,10 @@ function abreEditor(pid, o, fim) {
   }) }, undefined);
 }
 
-/* ---------- tamanho: sempre deitado, mesmo com o celular em pé ---------- */
+/* ---------- tamanho: sempre deitado, mesmo com o celular em pé (no computador, janela alta deixa o jogo no meio) ---------- */
 function mede() {
-  const w = innerWidth, h = innerHeight; em = h > w * 1.02; J.W = em ? h : w; J.H = em ? w : h; const cs = getComputedStyle(medidas), q = n => parseFloat(cs['padding' + n]) || 0; J.seg = em ? { l: q('Top'), r: q('Bottom'), t: q('Right'), b: q('Left') } : { l: q('Left'), r: q('Right'), t: q('Top'), b: q('Bottom') };
-  const s = jogo.style, u = lim(Math.min(J.H / 390, J.W / 790), .66, 1.75); s.width = J.W + 'px'; s.height = J.H + 'px'; s.transform = em ? `translate(${w}px,0) rotate(90deg)` : 'none'; J.u = u; s.setProperty('--u', u.toFixed(3) + 'px'); for (const k of 'lrtb') s.setProperty('--s' + k, J.seg[k] + 'px'); M.tamanho(J.W, J.H); mundo && (mundo.aw = 0);
+  const w = innerWidth, h = innerHeight, alta = h > w * 1.02; em = alta && matchMedia('(pointer: coarse)').matches; const meio = alta && !em, H = meio ? Math.round(w * .62) : h; topo = meio ? Math.round((h - H) / 2) : 0; jogo.classList.toggle('meio', meio); J.W = em ? h : w; J.H = em ? w : H; const cs = getComputedStyle(medidas), q = n => parseFloat(cs['padding' + n]) || 0; J.seg = em ? { l: q('Top'), r: q('Bottom'), t: q('Right'), b: q('Left') } : { l: q('Left'), r: q('Right'), t: q('Top'), b: q('Bottom') };
+  const s = jogo.style, u = lim(Math.min(J.H / 390, J.W / 790), meio ? .42 : .66, 1.75); s.width = J.W + 'px'; s.height = J.H + 'px'; s.transform = em ? `translate(${w}px,0) rotate(90deg)` : topo ? `translate(0,${topo}px)` : 'none'; J.u = u; s.setProperty('--u', u.toFixed(3) + 'px'); for (const k of 'lrtb') s.setProperty('--s' + k, J.seg[k] + 'px'); M.tamanho(J.W, J.H); mundo && (mundo.aw = 0);
 }
 
 /* ---------- dedos ---------- */
