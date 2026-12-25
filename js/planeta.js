@@ -37,6 +37,7 @@ const PREDIO = [
   }
 ];
 
+export const miniPredio = i => malha(P => PREDIO[i](P, {}));
 function chao() { // pele do planeta: um gramado de cada cor, a faixa de correr e o mar
   return tela(2048, 1024, (x, W, H) => {
     const px = W / TAU, py = H / Math.PI, r = semente(17), Y = z => H / 2 - Math.asin(lim(z / R, -1, 1)) * py, faixa = (i, c, extra = 0) => { x.fillStyle = c; x.beginPath(); for (let k = 0; k <= 40; k++) { const y = k / 40 * H; x.lineTo(((i - .5) * PASSO + (Math.sin(y / 46 + i * 2) * .06 + Math.sin(y / 19 + i) * .02) - extra) * px, y) } for (let k = 40; k >= 0; k--) { const y = k / 40 * H, j = (i + 1) % 5; x.lineTo(((i + .5) * PASSO + (Math.sin(y / 46 + j * 2) * .06 + Math.sin(y / 19 + j) * .02) + extra) * px, y) } x.fill() };
