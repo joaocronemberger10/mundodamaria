@@ -40,7 +40,7 @@ export function pintaRoupa(x, v) {
   const area = (r, fundo, fn) => { const [X, Y, w, h] = FOLHA[r], [W, H] = MUNDO[r]; x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip(); x.fillStyle = fundo; x.fillRect(X, Y, w, h); x.setTransform(w / W, 0, 0, h / H, X, Y); fn && fn(W, H); x.restore() };
   const estampa = (W, H, meio) => { if (e.f) e.f(x, W, H, jard ? branco : a, jard ? (b === branco ? a : b) : b); else if (meio) e.c(x, W / 2, .225, a, b) };
   const fundo = jard ? branco : a;
-  area('tronco', fundo, (W, H) => estampa(W, H, !jard && v.blusa !== 6)); area('saia', fundo, (W, H) => estampa(W, H)); area('manga', fundo, (W, H) => estampa(W, H));
+  area('tronco', fundo, (W, H) => estampa(W, H, !jard && v.blusa !== 6 && v.blusa !== 8)); area('saia', fundo, (W, H) => estampa(W, H)); area('manga', fundo, (W, H) => estampa(W, H));
   area('perna', bx, (W, H) => { if (v.baixo === 4) { x.fillStyle = tom(bx, bx === branco ? -.18 : .5); for (let y = .02; y < H; y += .085) x.fillRect(0, y, W, .042) } if (v.baixo === 1) { x.strokeStyle = tom(bx, .4); x.lineWidth = .008; x.setLineDash([.022, .014]); for (const q of [.24, .74]) { x.beginPath(); x.moveTo(W * q, 0); x.lineTo(W * q, H); x.stroke() } } if (v.baixo === 6) repete(W, H, .1, (X, Y) => { x.strokeStyle = tom(bx, .45); x.lineWidth = .012; x.beginPath(); x.arc(X, Y, .048, .1, Math.PI - .1); x.stroke() }) });
 }
 
@@ -63,7 +63,8 @@ function rodado(P, o) { // saias: y0,y1 altura; r0,r1 raio; n pregas; amp profun
   P.grade(o.nu || 84, nv + 5, (u, v, i, j) => { const a = (u - .5) * TAU; if (j <= nv) return f(a, j / nv); const k = (j - nv) / 5, p = f(a, 1 - k * .85), q = 1 - .03 - .05 * k; return [p[0] * q, p[1] - (j === nv + 1 ? .012 : 0) * 1 + .004 * k, p[2] * q] }, { fu: 1, bri: .78, ...o.mat });
 }
 
-export const BLUSAS = ['camiseta', 'manga longa', 'regata', 'vestido', 'princesa', 'jardineira', 'jaqueta', 'moletom'];
+const LIMAO = '#dcf04e';
+export const BLUSAS = ['camiseta', 'manga longa', 'regata', 'vestido', 'princesa', 'jardineira', 'jaqueta', 'moletom', 'casaco de zíper'];
 export const BAIXOS = ['shorts', 'calça', 'saia', 'tutu', 'legging', 'boca de sino', 'sereia'];
 export const SAPATOS = ['tênis', 'bota', 'sapatilha', 'sandália', 'patins', 'pantufa', 'descalço'];
 
@@ -77,10 +78,14 @@ export function fazTronco(v) {
   if (t === 1) { pano(P, .905, .49, .014, .036, w); gola(.905, .132, bord) }
   if (t === 2) { pano(P, .84, .5, .012, .036, w); for (const s of [-1, 1]) P.tubo([[s * .105, .835, .155], [s * .115, .9, .08], [s * .115, .905, -.05], [s * .105, .84, -.155]], .02, { cor: bord === a ? tom(a, -.1) : bord, bri: .75, seg: 14, rad: 8 }) }
   if (t === 3) { saia = true; pano(P, .905, .6, .012, .012, { ...w, uv: [0, 0, 512, 144] }); gola(.905, .132, bord); rodado(S, { y0: .625, y1: .33, r0: .2, r1: .405, n: 10, amp: .034, mat: { cor: branco, uv: FOLHA.saia } }); P.anel(.215, .021, { cor: b, y: .62, rx: Math.PI / 2, sy: .88, bri: .6 }); P.em({ y: .62, z: .2 }, p => { for (const s of [-1, 1]) p.fofo(cCoracao(.06), .02, { cor: b, x: s * .045, rz: -s * 1.4, bri: .6 }); p.esf(.02, { cor: tom(b, -.14), z: .01 }) }) }
-  if (t === 4) { saia = true; pano(P, .87, .6, .012, .01, { ...w, uv: [0, 0, 512, 132] }); rodado(S, { y0: .63, y1: .1, r0: .2, r1: .47, exp: .62, n: 9, amp: .03, mat: { cor: branco, uv: FOLHA.saia } }); rodado(S, { y0: .15, y1: .045, r0: .462, r1: .52, n: 20, amp: .022, mat: { cor: b, bri: .7 } }); P.anel(.214, .018, { cor: b, y: .615, rx: Math.PI / 2, sy: .88, bri: .4 }); P.esf(.036, { cor: '#ffe27a', y: .615, z: .2, bri: .2, met: .3, sz: .6 }); for (let i = 0; i < 9; i++) { const q = (i / 8 - .5) * 2.3, p = noCorpo(.875, q, .02); P.esf(.024, { cor: b, x: p[0], y: p[1], z: p[2], bri: .6 }) } }
+  if (t === 4) { saia = true; pano(P, .87, .6, .012, .01, { ...w, uv: [0, 0, 512, 132] }); rodado(S, { y0: .63, y1: .1, r0: .2, r1: .47, exp: .62, n: 9, amp: .03, mat: { cor: branco, uv: FOLHA.saia } }); rodado(S, { y0: .165, y1: .045, r0: .487, r1: .54, n: 9, amp: .034, onda: .018, mat: { cor: b, bri: .7 } }); P.anel(.214, .018, { cor: b, y: .615, rx: Math.PI / 2, sy: .88, bri: .4 }); P.esf(.036, { cor: '#ffe27a', y: .615, z: .2, bri: .2, met: .3, sz: .6 }); for (let i = 0; i < 9; i++) { const q = (i / 8 - .5) * 2.3, p = noCorpo(.875, q, .02); P.esf(.024, { cor: b, x: p[0], y: p[1], z: p[2], bri: .6 }) } }
   if (t === 5) { pano(P, .905, .52, .01, .012, w); gola(.905, .132, '#ffffff'); const q = { cor: a, bri: .82 }; pano(P, .64, .4, .024, .03, q); P.grade(14, 12, (u, vv) => { const A = (u - .5) * 1.75, y = mix(.79, .6, vv), p = noCorpo(y, A * (1 + .12 * vv), .03 * Math.sin(Math.min(1, Math.min(u, 1 - u) * 8, Math.min(vv * 8, 1)) * Math.PI / 2)); return p }, q); for (const s of [-1, 1]) { P.tubo([[s * .125, .775, .165], [s * .125, .885, .1], [s * .1, .915, -.03], [s * .06, .8, -.17], [s * .05, .64, -.19]], .021, { ...q, cor: tom(a, -.08), seg: 20, rad: 8 }); P.cil(.026, .026, .016, { cor: '#ffd76a', x: s * .122, y: .768, z: .185, rx: Math.PI / 2, bri: .25, met: .5 }) } P.caixa(.15, .09, .02, .02, { cor: tom(a, .12), y: .685, z: .193, bri: .8 }); if (e.c) P.coracao(.038, .012, { cor: b === branco ? '#ffd23f' : b, y: .685, z: .208 }) }
   if (t === 6) { pano(P, .905, .52, .008, .014, { cor: b, bri: .75 }); pano(P, .91, .47, .03, .05, { cor: a, vao: .42, bri: .62 }); pano(P, .5, .455, .052, .046, { cor: tom(a, -.16), vao: .42, nv: 4 }); P.tubo([[.06, .9, .13], [.115, .935, .05], [.1, .945, -.07], [0, .945, -.115], [-.1, .945, -.07], [-.115, .935, .05], [-.06, .9, .13]], t => .034, { cor: tom(a, -.12), bri: .65, seg: 26 }); for (const s of [-1, 1]) { P.caixa(.075, .016, .012, .006, { cor: tom(a, -.25), x: s * .15, y: .575, z: .182, ry: s * .62, rz: s * .25 }) } }
   if (t === 7) { pano(P, .905, .46, .024, .046, { ...w, bojo: .02 }); pano(P, .5, .452, .042, .03, { cor: tom(a, -.12), nv: 4 }); P.tubo([[.05, .885, .15], [.14, .93, .09], [.17, .95, -.04], [.1, .955, -.17], [0, .95, -.21], [-.1, .955, -.17], [-.17, .95, -.04], [-.14, .93, .09], [-.05, .885, .15]], t => .036 + .03 * Math.sin(t * Math.PI), { cor: tom(a, -.06), bri: .85, seg: 34 }); P.caixa(.23, .1, .03, .03, { cor: tom(a, -.09), y: .565, z: .212, bri: .85 }); for (const s of [-1, 1]) { P.tubo([[s * .05, .885, .165], [s * .055, .83, .2], [s * .05, .775, .212]], .0085, { cor: branco, seg: 8, rad: 6 }); P.esf(.014, { cor: branco, x: s * .05, y: .768, z: .214 }) } }
+  if (t === 8) { // casaco com zíper de estrela: ombros na cor das mangas
+    pano(P, .905, .478, .02, .036, w); pano(P, .908, .79, .03, .024, { cor: b, bri: .72, nv: 6 }); P.tubo([[0, .925, .118], [.085, .93, .085], [.118, .935, 0], [.085, .94, -.09], [0, .942, -.118], [-.085, .94, -.09], [-.118, .935, 0], [-.085, .93, .085], [0, .925, .118]], .034, { cor: LIMAO, bri: .7, seg: 40, rad: 9 }); pano(P, .5, .468, .044, .036, { cor: LIMAO, nv: 3 });
+    P.tubo(Array.from({ length: 12 }, (_, i) => noCorpo(mix(.915, .487, i / 11), 0, .034 + .008 * (i / 11))), .017, { cor: LIMAO, bri: .6, seg: 26, rad: 8, achata: .7 }); for (let i = 0; i < 12; i++) { const p = noCorpo(mix(.885, .505, i / 11), 0, .046 + .006 * i / 11); P.caixa(.02, .01, .01, .003, { cor: '#a8c22c', x: p[0], y: p[1], z: p[2], bri: .4, q: 1 }) } const p = noCorpo(.79, 0, .062); P.esf(.017, { cor: '#ffe27a', x: 0, y: .83, z: noCorpo(.83, 0, .058)[2], bri: .25, met: .3 }); P.em({ y: p[1] - .012, z: p[2] + .012, rx: -.1 }, q => q.estrela(.058, .024, { cor: '#fff05a', bri: .35, luz: .15 }));
+  }
   // parte de baixo presa ao tronco
   const vest = t === 3 || t === 4;
   if (vest) pano(P, .56, .4, .006, .008, { cor: tom(a, .5), nv: 5 });
@@ -105,6 +110,7 @@ export function fazBraco(v, s) {
   if (t === 1) { manga(-.3, .084, .073); punho(-.3, .062, tom(a, -.12)) }
   if (t === 4) { P.grade(36, 16, (u, vv) => { const A = u * TAU, B = vv * Math.PI, r = .118 * (1 + .05 * Math.cos(9 * A) * Math.sin(B)); return [r * Math.sin(B) * Math.sin(A) + s * .01, -.035 + r * .92 * Math.cos(B), r * Math.sin(B) * Math.cos(A)] }, { fu: 1, pa: 1, pb: 1, cor: a, bri: .7 }); punho(-.135, .064, b) }
   if (t === 6) { manga(-.29, .096, .084, { cor: a, uv: null, bri: .62 }); punho(-.292, .068, tom(a, -.18)) }
+  if (t === 8) { manga(-.3, .09, .076, { cor: b, uv: null, bri: .72 }); punho(-.3, .064, LIMAO) }
   if (t === 7) { manga(-.29, .098, .088, { bojo: .012 }); punho(-.292, .068, tom(a, -.12)) }
   return P.geo();
 }
