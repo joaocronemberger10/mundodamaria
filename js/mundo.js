@@ -142,7 +142,7 @@ export class Mundo {
     e.olho.set(e.x, e.y + (gente ? 1.3 : e.d.h / 2), e.z + .3); for (const o of this.gente) if (o !== e && Math.abs(o.x - e.x) < 4.5) o.b.olhaPara(e.olho, .25); this.J.levando && this.J.levando(d);
   }
   cima(id, x, y, cancelou) {
-    const d = this.dedos.get(id); if (!d) return; this.marcas.forEach(m => m.a.visible = m.s.visible = false); this.dedos.delete(id); if (cancelou && d.modo !== 'leva') return; if (d.modo === 'quase') return this.toca(d.e); if (d.modo === 'fx') { this.fx.solta('brilho', d.fx.p || d.fx.c, 4, { esc: .8 }); d.fx.toca(); return }
+    const d = this.dedos.get(id); if (!d) return; if (!cancelou) { d.x = x; d.y = y } this.marcas.forEach(m => m.a.visible = m.s.visible = false); this.dedos.delete(id); if (cancelou && d.modo !== 'leva') return; if (d.modo === 'quase') return this.toca(d.e); if (d.modo === 'fx') { this.fx.solta('brilho', d.fx.p || d.fx.c, 4, { esc: .8 }); d.fx.toca(); return }
     if (d.modo !== 'leva' || !d.e || d.e.fim) return; const e = d.e; if (e.st) e.st.pego = 0; e.d1 = null; this.gente.forEach(p => p.b.abreBoca = false); if (e.tipo === 'gente') return this.soltaPessoa(e); this.soltaCoisa(e, d);
   }
   soltaPessoa(p) { if (p.alvo) return this.senta(p, p.alvo); this.cai(p, lim(p.vx * .35, -5, 5), lim(p.vy * .3, -2, 5)) }

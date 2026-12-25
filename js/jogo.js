@@ -17,7 +17,7 @@ let M, fx, P, letra, mundo, ed, T, modo = '', volta = null, ocupado = false, em 
 
 /* ---------- a ponte entre os cenários e o jogo ---------- */
 const J = {
-  W: 0, H: 0, seg: { l: 0, r: 0, t: 0, b: 0 }, local: e => em ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }, naTela: p => { _v.copy(p).project(M.cam); return { x: (_v.x + 1) / 2 * M.w, y: (1 - _v.y) / 2 * M.h } }, centro: () => J.W / J.H > 1.55 ? .235 : .22,
+  W: 0, H: 0, seg: { l: 0, r: 0, t: 0, b: 0 }, local: e => em ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }, naTela: p => { _v.copy(p).project(M.cam); return { x: (_v.x + 1) / 2 * M.w, y: (1 - _v.y) / 2 * M.h } }, u: 1, centro: () => (J.seg.l + J.W * .47 - J.seg.r * .5 - 14 * J.u) / 2 / J.W,
   estado: id => lugar(id).v, salva, som: n => som.toca(n), efeito: (t, p, n, o) => fx.solta(t, p, n, o), nasce: (...a) => mundo.nasce(...a), clima: (n, d) => M.clima(n, d), anima, curva, depois: espera, ponto(x, y, z, c, i) { M.ponto.position.set(x, y, z); M.ponto.color.set(c); M.ponto.intensity = i },
   quem: s => mundo.gente.filter(p => p.sup === s && p.est === 'sup' && !p.tr).map(p => ({ b: p.b, vaga: p.vaga || 0 })), gente: () => mundo.gente.map(p => p.b), principal: () => mundo.principal().b, voz(b, n) { const d = som.voz(n, b.v.voz); if (n !== 'tio') b.fala(d ? Math.min(d, 1.4) : .5); return d },
   semChapeu(b, s) { mundo.semChapeu(b.p, s) }, musica: () => som.tocando(), radio() { som.musica(!som.tocando()) }, balada(v) { if (!!v !== som.tocando()) som.musica(!!v) }, batida: () => som.batida(), nota: f => som.tecla(f), cabeloNovo(b) { mundo.cabelo(b.p, { cab: (b.v.cab + 1 + Math.floor(Math.random() * (QTD.cab - 2))) % (QTD.cab - 1), cabCor: Math.floor(Math.random() * QTD.cabCor), ponta: Math.random() < .5 ? 1 + Math.floor(Math.random() * QTD.cabCor) : 0 }) },
@@ -66,7 +66,7 @@ function abreEditor(pid, o, fim) {
 /* ---------- tamanho: sempre deitado, mesmo com o celular em pé ---------- */
 function mede() {
   const w = innerWidth, h = innerHeight; em = h > w * 1.02; J.W = em ? h : w; J.H = em ? w : h; const cs = getComputedStyle(medidas), q = n => parseFloat(cs['padding' + n]) || 0; J.seg = em ? { l: q('Top'), r: q('Bottom'), t: q('Right'), b: q('Left') } : { l: q('Left'), r: q('Right'), t: q('Top'), b: q('Bottom') };
-  const s = jogo.style, u = lim(Math.min(J.H / 390, J.W / 790), .66, 1.75); s.width = J.W + 'px'; s.height = J.H + 'px'; s.transform = em ? `translate(${w}px,0) rotate(90deg)` : 'none'; s.setProperty('--u', u.toFixed(3) + 'px'); for (const k of 'lrtb') s.setProperty('--s' + k, J.seg[k] + 'px'); M.tamanho(J.W, J.H); mundo && (mundo.aw = 0);
+  const s = jogo.style, u = lim(Math.min(J.H / 390, J.W / 790), .66, 1.75); s.width = J.W + 'px'; s.height = J.H + 'px'; s.transform = em ? `translate(${w}px,0) rotate(90deg)` : 'none'; J.u = u; s.setProperty('--u', u.toFixed(3) + 'px'); for (const k of 'lrtb') s.setProperty('--s' + k, J.seg[k] + 'px'); M.tamanho(J.W, J.H); mundo && (mundo.aw = 0);
 }
 
 /* ---------- dedos ---------- */
@@ -105,4 +105,4 @@ async function inicia() {
   await quadros(3); $('abertura').classList.add('sai'); letra.userData.entra(); setTimeout(() => $('abertura').remove(), 700); if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => { });
 }
 function semGL(e) { console.error(e); $('abertura').classList.add('erro'); $('abertura').querySelector('p').textContent = 'Este aparelho não conseguiu abrir o jogo em 3D. Tente atualizar o navegador.' }
-inicia().then(() => { if (location.hash === '#teste') window.JOGO = { J, M, fx, P, get mundo() { return mundo }, ed, T, get S() { return S }, avanca(s) { for (let k = Math.round(s * 30); k-- > 0;) { const dt = 1 / 30; U.t.value += dt; passoFilmes(dt); passa(dt); fx.passo(dt, M.h * M.pr) } }, get modo() { return modo }, get ocupado() { return ocupado }, letra, som } }).catch(semGL);
+inicia().then(() => { if (location.hash === '#teste') window.JOGO = { J, M, fx, P, get mundo() { return mundo }, ed, T, get S() { return S }, avanca(s) { for (let k = Math.round(s * 30); k-- > 0;) { const dt = 1 / 30; U.t.value += dt; passoFilmes(dt); passa(dt); fx.passo(dt, M.h * M.pr) } }, laco(v) { ant = 0; M.r.setAnimationLoop(v ? quadro : null) }, get modo() { return modo }, get ocupado() { return ocupado }, letra, som } }).catch(semGL);
