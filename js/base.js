@@ -2,6 +2,9 @@
 import * as THREE from './lib/three.module.min.js';
 export { THREE };
 
+// iPhones com iOS mais antigo ainda não desenham retângulo arredondado sozinhos
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r || 0, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath() };
+
 /* ---------- contas ---------- */
 export const TAU = Math.PI * 2, GR = Math.PI / 180;
 export const lim = (x, a, b) => x < a ? a : x > b ? b : x;

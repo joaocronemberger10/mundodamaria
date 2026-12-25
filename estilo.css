@@ -62,7 +62,7 @@ html,body{position:fixed;inset:0;overflow:hidden;background:#12c9f2;overscroll-b
 @keyframes cai{0%{transform:translateX(-50%) translateY(-160%) scale(.7)}}
 
 /* balão de conversa do tio */
-.balao{--r:50%;position:absolute;z-index:12;left:0;top:0;padding:calc(var(--u)*13) calc(var(--u)*26) calc(var(--u)*15);background:#fff;border:calc(var(--u)*5) solid var(--rosa);border-radius:calc(var(--u)*34);box-shadow:0 calc(var(--u)*7) 0 var(--rosa2),0 calc(var(--u)*16) calc(var(--u)*26) rgba(90,10,70,.34);white-space:nowrap;visibility:hidden;will-change:transform}
+.balao{--r:50%;position:absolute;z-index:16;left:0;top:0;padding:calc(var(--u)*13) calc(var(--u)*26) calc(var(--u)*15);background:#fff;border:calc(var(--u)*5) solid var(--rosa);border-radius:calc(var(--u)*34);box-shadow:0 calc(var(--u)*7) 0 var(--rosa2),0 calc(var(--u)*16) calc(var(--u)*26) rgba(90,10,70,.34);white-space:nowrap;visibility:hidden;will-change:transform}
 .balao b{display:block;font-weight:700;font-size:calc(var(--u)*37);line-height:1.1;color:var(--rosa2)}.balao u{position:absolute;left:var(--r);bottom:calc(var(--u)*-19);width:calc(var(--u)*27);height:calc(var(--u)*27);margin-left:calc(var(--u)*-14);background:#fff;border:solid var(--rosa);border-width:0 calc(var(--u)*5) calc(var(--u)*5) 0;border-bottom-right-radius:calc(var(--u)*8);transform:rotate(45deg) skew(12deg,12deg);box-shadow:calc(var(--u)*4) calc(var(--u)*4) 0 var(--rosa2)}
 .balao.vai{visibility:visible;animation:falaE .55s cubic-bezier(.3,1.7,.5,1)}.balao.vai b{animation:treme 1.1s .5s 3 ease-in-out}.balao.sai{opacity:0;transition:opacity .28s}
 @keyframes falaE{0%{scale:.1;opacity:0}}@keyframes treme{25%{transform:rotate(-2.4deg) scale(1.05)}75%{transform:rotate(2.4deg) scale(1.05)}}

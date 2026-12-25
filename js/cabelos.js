@@ -85,7 +85,7 @@ const ELAST = ['#ff6f9f', '#ffd84d', '#58b3f0'];
 
 export const CABELOS = [
   // 0 curtinho de lado
-  h => { h.casco({ fim: L_LADO, esp: (a, s) => .085 + .03 * suave(.2, .8, s) * suave(80, 10, Math.abs(a / GR + 25)), mult: .1, n: 13, amp: .014, torce: 1.6, ponta: 1 }); h.pinta(...h.mecha([[.02, .55, -.12], [.05, .68, -.1], [.14, .72, -.04]], t => .045 * (1 - t) + .004, { t0: .6 })) },
+  h => { h.casco({ fim: L_LADO, esp: (a, s) => .085 + .03 * suave(.2, .8, s) * suave(80, 10, Math.abs(a / GR + 25)), mult: .1, n: 13, amp: .014, torce: 1.6, ponta: 1 }); if (!h.chapeu) h.pinta(...h.mecha([[.02, .55, -.12], [.05, .68, -.1], [.14, .72, -.04]], t => .045 * (1 - t) + .004, { t0: .6 })) },
   // 1 comprido com franja
   h => { h.casco({ fim: L_FRANJA, mult: .055, n: 17, ponta: .25 }); const g = h.solto(0, .1, 0, 46, 6, .5, .22); h.prende(g, (P, p) => p(h.cortina({ comp: q => 1.16 - .12 * q, y0: .24, esp: .085 }))) },
   // 2 cachinhos
@@ -124,7 +124,7 @@ export const CABELOS = [
     for (const s of [-1, 1]) { const m = h.solto(s * .5, -.02, .26, 46, 4.5, .8, .4); h.prende(m, (P, p) => p(h.mecha([[0, .1, 0], [s * .07, -.1, .05], [s * .01, -.32, .08], [s * .08, -.54, .06], [s * .02, -.74, .08]], t => .1 * Math.sin((t * .9 + .1) * Math.PI) ** .55 + .003, { seg: 22, n: 4, achata: .75 }))) }
   },
   // 11 espetado
-  h => { h.casco({ fim: L_LADO, mult: .12, n: 11, amp: .01, esp: .06 }); const E = [[0, 62, .3], [-32, 58, .3], [32, 58, .28], [-66, 60, .24], [66, 60, .24], [0, 30, .34], [-60, 28, .3], [60, 28, .3], [0, 4, .32], [-120, 30, .3], [120, 30, .3], [180, 34, .3], [-100, 62, .24], [100, 62, .24], [-145, 66, .26], [145, 66, .26], [180, 72, .26]]; for (const [a, b, l] of E) { if (h.chapeu && b < 60) continue; const A = a * GR, B = b * GR, d = [Math.sin(B) * Math.sin(A), Math.cos(B), Math.sin(B) * Math.cos(A)], p0 = naCabeca(d, .0), p1 = naCabeca(d, l * .55), p2 = naCabeca(d, l); h.pinta(...h.mecha([p0, p1, [p2[0] + .05, p2[1] + .06 * (1 - d[1]) + .02, p2[2] + .04]], t => .15 * (1 - t) ** .8 + .004, { seg: 8, rad: 9, n: 3, amp: .08 })) } h.topo = .8 },
+  h => { h.casco({ fim: L_LADO, mult: .12, n: 11, amp: .01, esp: .06 }); const E = [[0, 62, .3], [-32, 58, .3], [32, 58, .28], [-66, 60, .24], [66, 60, .24], [0, 30, .34], [-60, 28, .3], [60, 28, .3], [0, 4, .32], [-120, 30, .3], [120, 30, .3], [180, 34, .3], [-100, 62, .24], [100, 62, .24], [-145, 66, .26], [145, 66, .26], [180, 72, .26]]; for (let [a, b, l] of E) { if (h.chapeu && (b < 60 || Math.abs(a) < 60)) continue; if (h.chapeu) l *= .75; const A = a * GR, B = (h.chapeu ? b + 17 : b) * GR, d = [Math.sin(B) * Math.sin(A), Math.cos(B), Math.sin(B) * Math.cos(A)], p0 = naCabeca(d, .0), p1 = naCabeca(d, l * .55), p2 = naCabeca(d, l); h.pinta(...h.mecha([p0, p1, [p2[0] + .05, p2[1] + .06 * (1 - d[1]) + .02, p2[2] + .04]], t => .15 * (1 - t) ** .8 + .004, { seg: 8, rad: 9, n: 3, amp: .08 })) } h.topo = .8 },
   // 12 raspadinho
   h => { h.casco({ fim: tabela([[0, 70], [30, 72], [52, 80], [66, 92], [90, 104], [120, 122], [180, 128]]), esp: .022, borda: .012, n: 40, amp: .002, nv: 14 }); h.topo = .58; h.lado = .64 },
   // 13 careca
