@@ -88,8 +88,8 @@ JavaScript puro com módulos ES e Three.js guardado no repositório. Não há fr
 ## Rodar localmente
 
 ```bash
-git clone https://github.com/joaocronemberger10/jogodamaria.git
-cd jogodamaria
+git clone https://github.com/joaocronemberger10/mundodamaria.git
+cd mundodamaria
 python3 -m http.server 8000
 ```
 
