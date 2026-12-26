@@ -15,7 +15,7 @@ const SURPRESA = ['coroa', 'ursinho', 'bola', 'varinha', 'cartola', 'dino', 'coe
 export class Mundo {
   constructor(J, M, fx) {
     this.J = J; this.M = M; this.fx = fx; this.g = new THREE.Group(); M.cena.add(this.g); this.gente = []; this.coisas = []; this.dedos = new Map(); this.raioT = new THREE.Raycaster(); this.t = 0; this.cx = this.ax = 0; this.vx = 0; this.k = this.ak = 1; this.cy = this.ay = 2.3; this.L = null; this.ligado = false;
-    this.marcas = [0, 1, 2].map(() => { const a = malha(p => { p.anel(.4, .035, { cor: '#f4ff7a', rx: Math.PI / 2, luz: .8 }); for (let i = 0; i < 3; i++) p.em({ ry: i / 3 * TAU }, q => q.torno([[0, 0], [.07, .1], [0, .1]], { cor: '#ffffff', y: .04, z: .4, luz: .5 })) }, undefined, false, false); a.visible = false; this.g.add(a); const s = sombra(.42, .32, .9); s.visible = false; this.g.add(s); return { a, s } });
+    this.marcas = [0, 1, 2, 3].map(() => { const a = malha(p => { p.anel(.4, .035, { cor: '#f4ff7a', rx: Math.PI / 2, luz: .8 }); for (let i = 0; i < 3; i++) p.em({ ry: i / 3 * TAU }, q => q.torno([[0, 0], [.07, .1], [0, .1]], { cor: '#ffffff', y: .04, z: .4, luz: .5 })) }, undefined, false, false); a.visible = false; this.g.add(a); const s = sombra(.42, .32, .9); s.visible = false; this.g.add(s); return { a, s } });
   }
 
   /* ---------- abrir e fechar ---------- */
@@ -122,7 +122,7 @@ export class Mundo {
     if (!this.ligado) return; const d = { id, x, y, x0: x, y0: y, t: 0, modo: 'cam', vx: 0, vy: 0 }; this.dedos.set(id, d); const a = this.acha(x, y); if (a.e && a.dentro) return this.encosta(d, a.e); const f = this.achaFx(x, y); if (f) { d.fx = f; d.modo = 'fx'; if (f.desliza) { d.modo = 'desl'; f.toca() } return } if (a.e) return this.encosta(d, a.e); const l = this.achaFx(x, y, true); if (l) { d.fx = l; d.modo = 'fx' } else d.modo = 'cam';
   }
   encosta(d, e) { d.e = e; d.modo = 'quase'; if (e.tipo === 'gente') { this.foi(e); e.b.amassa(1.6) } else e.esc.v += 2.2; this.J.som('toque') }
-  foi(p) { this.ult = p; if (S.ultima !== p.pid) { S.ultima = p.pid; salva() } }
+  foi(p) { this.ult = p; if (S.ultima !== p.pid) { S.ultima = p.pid; salva(); this.J.mudouEu && this.J.mudouEu() } }
   move(id, x, y) {
     const d = this.dedos.get(id); if (!d) return; const ox = d.x, oy = d.y; d.x = x; d.y = y; const andou = Math.hypot(x - d.x0, y - d.y0);
     if (d.modo === 'quase' && andou > 7) this.pega(d); else if (d.modo === 'fx' && andou > 12) d.modo = 'cam'; else if (d.modo === 'desl') { const f = this.achaFx(x, y); if (f && f.desliza && f !== d.fx) { d.fx = f; f.toca() } }
@@ -210,9 +210,55 @@ export class Mundo {
   }
   todosDancam(v) { this.balada = v }
 
+  /* ---------- andar com o direcional (arrastar com o dedo continua valendo) ---------- */
+  bloqueia(x, z, y) { return this.L.bloco.find(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y < b.y - .005) } // em cima do móvel dá para andar
+  degrau(x, z, y) { for (const s of this.L.sup) if (!s.movel && s.x0 !== undefined && !['agua', 'senta', 'cama'].includes(s.tipo) && s.px === undefined && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && s.y > y + .14 && s.y <= y + .75) return s; return null }
+  assentoPerto(p, d) { // assento livre para onde o direcional aponta
+    const n = Math.hypot(d.x, d.y) || 1; let m = null, md = 1e9; for (const a of this.assentos(p)) { const s = a.s, dx = a.x + (s.tipo === 'cama' ? .35 : 0) - p.x, dz = a.z - p.z, k = Math.hypot(dx, dz), perto = s.x0 !== undefined && !s.movel ? p.x > s.x0 - .35 && p.x < s.x1 + .35 && p.z > s.z0 - .35 && p.z < s.z1 + .5 : k < 1.3; if (!perto || Math.abs(a.y - p.y) > 1.3) continue; if (k > .35 && (dx * d.x + dz * d.y) / (k * n) < .35) continue; if (k < md) { md = k; m = a } } return m;
+  }
+  vira(a, b, k, dt) { const d = ((b - a) % TAU + TAU * 1.5) % TAU - Math.PI; return a + d * (1 - Math.exp(-k * dt)) }
+  pula(p) { // botão de pular: pula, levanta do assento, sai da água ou dá um giro no ar
+    if (!p || !this.gente.includes(p)) return false; const d = this.dir || { x: 0, y: 0 };
+    if (p.est === 'solto') { p.sup = null; this.cai(p, p.wx || d.x * 4.2, 7.4); p.vz = p.wz || d.y * 2.2; p.pulo = 1; p.b.amassa(2); this.J.som('boing'); this.fx.solta('poeira', { x: p.x, y: p.y + .06, z: p.z + .1 }, 4, { esc: .8 }); return true }
+    if (p.est === 'sup') return this.levanta(p, 7.4);
+    if (p.est === 'cai' && p.pulo === 1) { p.pulo = 2; p.vy = Math.max(p.vy, 0) + 5.2; p.b.faz('gira'); this.J.som('gira'); p.b.sente('uau', 1); this.fx.solta('brilho', { x: p.x, y: p.y + 1, z: p.z + .3 }, 10, { raio: .5 }); return true } return false;
+  }
+  levanta(p, vy) {
+    const d = this.dir || { x: 0, y: 0 }, agua = p.sup && p.sup.tipo === 'agua'; p.sup = null; p.tr = null; p.b.g.rotation.x = 0; this.cai(p, d.x * 3.5, vy); p.vz = agua ? d.y * 1.6 : Math.max(1.6, d.y * 2.4 + 1.6); p.pulo = 1; p.semSentar = 1.3;
+    if (agua) { p.b.faz('gira'); this.J.som('agua'); this.fx.solta('gota', { x: p.x, y: p.y + .15, z: p.z + .2 }, 14, { v: 3.6, raio: .3 }) } else { this.J.som('boing'); p.b.amassa(2.5) } return true;
+  }
+  anda(dt) {
+    const p = this.ult, d = this.dir || { x: 0, y: 0 }, n = Math.hypot(d.x, d.y), mk = this.marcas[3]; mk.a.visible = false; if (this.ultA && this.ultA !== p) { this.ultA.vel = this.ultA.wx = this.ultA.wz = 0 } this.ultA = p; if (!p || !this.gente.includes(p)) return;
+    p.semSentar = Math.max(0, (p.semSentar || 0) - dt); p.semSair = Math.max(0, (p.semSair || 0) - dt); if (p.est !== 'cai') p.pulo = 0; const tx = d.x * 4.2, tz = d.y * 2.2; let anda = false;
+    if (p.est === 'sup' && !p.tr && p.sup.tipo === 'pe' && p.sup.px === undefined && n > .05) { p.est = 'solto'; p.x = p.sx; p.z = p.sz } // em pé no palco: é só sair andando
+    if (p.est === 'solto') {
+      p.wx = amortece(p.wx || 0, tx, 10, dt); p.wz = amortece(p.wz || 0, tz, 10, dt); if (!n && Math.abs(p.wx) < .06 && Math.abs(p.wz) < .06) p.wx = p.wz = 0; const v = Math.hypot(p.wx, p.wz); p.vel = v;
+      if (n > .3 && !p.semSentar) { const a = this.assentoPerto(p, d); if (a) { p.quer = (p.quer || 0) + dt; if (p.quer > .28) { p.quer = 0; p.wx = p.wz = p.vel = 0; this.senta(p, a); return } } else p.quer = 0 } else p.quer = 0;
+      if (v > .01) {
+        anda = true; let nx = lim(p.x + p.wx * dt, -10.4, 10.4), nz = lim(p.z + p.wz * dt, ZF + .25, FRENTE - .05);
+        if (this.degrau(nx, nz, p.y)) { if (n > .3) { this.pula(p); p.vy = 6.4 } return } // pulinho para subir no palco
+        if (this.bloqueia(nx, nz, p.y)) { if (!this.bloqueia(nx, p.z, p.y)) nz = p.z; else if (!this.bloqueia(p.x, nz, p.y)) nx = p.x; else { nx = p.x; nz = p.z } }
+        const q = this.pouso(nx, p.y, nz); if (q.s && q.s.tipo === 'agua' && !p.semSair) { p.x = nx; p.z = nz; p.wx = p.wz = p.vel = 0; this.molha(p, q.s, 0); p.semSair = .5; return }
+        p.x = nx; p.z = nz; if (q.y < p.y - .12) { p.sup = null; this.cai(p, p.wx, 1.2); p.vz = p.wz; p.pulo = 1 } else { p.y = q.y; p.sup = q.s && q.s.tipo === 'pe' ? q.s : null }
+        p.passoT = (p.passoT || 0) - dt * v; if (p.passoT < 0) { p.passoT = 1.3; this.J.som('corre'); this.fx.solta('poeira', { x: p.x, y: p.y + .04, z: p.z }, 1, { esc: .5 }) }
+        const tc = Math.round((p.x + 4.02) / 1.15) + (p.z > .38 ? 100 : 0); if (this.L.pisa && p.y < .1 && tc !== p.tecla) this.L.pisa(p.x, p.z); p.tecla = tc;
+        if (v > 1) for (const o of this.coisas) if (o.d.quica && !o.dono && o.est === 'solto' && !o.agua && !(o.chute > this.t) && Math.abs(o.y - p.y) < .4 && Math.hypot(o.x - p.x, (o.z - p.z) * 1.4) < .45 + o.d.r) { o.chute = this.t + .6; this.cai(o, p.wx / v * 4 + p.wx * .5, 5.5); o.vz = p.wz / v * 1.2; this.J.som('chuta') } // chuta a bola
+        p.andou = 1;
+      } else if (p.andou) { p.andou = 0; if (!(p.abT > this.t)) { p.abT = this.t + 4; this.abraco(p) } }
+    } else if (p.est === 'sup' && !p.tr) {
+      p.vel = 0; const s = p.sup;
+      if (s.tipo === 'agua') { if (n > .05) { const nx = Math.min(p.sx + d.x * 2 * dt, s.x1 - .2, LX - .3), nz = lim(p.sz + d.y * 1.3 * dt, ZF + .25, FRENTE - .05); if (nx > s.x0 && s.dentro(nx, nz)) { p.sx = nx; p.sz = nz; anda = true; p.passoT = (p.passoT || 0) - dt; if (p.passoT < 0) { p.passoT = .45; this.fx.solta('gota', { x: p.x, y: p.y + .1, z: p.z + .2 }, 3, { v: 1.6, raio: .2 }) } } else if (!p.semSair) { p.semSair = .6; this.levanta(p, 5.6); p.vx = d.x * 3 } } } // nadando; na beirada, pulinho para sair
+      else if (n > .45 && (d.y > .35 || Math.abs(d.x) > .55)) { p.lev = (p.lev || 0) + dt; if (p.lev > .12) { p.lev = 0; this.levanta(p, 6) } } else p.lev = 0; // direcional para baixo ou para o lado: levanta
+    } else if (p.est === 'cai' && p.pulo && n > .05) { p.vx = amortece(p.vx, tx, 5, dt); p.vz = tz; anda = true } else p.vel = 0;
+    if (anda) { p.mv = .6; const v = Math.hypot(p.est === 'solto' ? p.wx : d.x, p.est === 'solto' ? p.wz : d.y) || 1, wx = p.est === 'solto' ? p.wx : d.x, wz = p.est === 'solto' ? p.wz : d.y; p.gA = this.vira(p.gA || 0, Math.atan2(wx, wz + .5 * v), 12, dt); if (Math.abs(p.gA) > Math.PI) p.gA -= Math.sign(p.gA) * TAU } else if (p.mv > 0) p.mv -= dt; else if (p.gA) { p.gA = this.vira(p.gA, 0, 5, dt); if (Math.abs(p.gA) < .01) p.gA = 0 }
+    if (anda && p.est !== 'cai' && !this.segura()) this.ax = this.lx(mix(this.ax, p.x + (p.wx || 0) * .35, 1 - Math.exp(-6 * dt))); // a câmera vai junto
+    if (this.dirOn && (p.est === 'solto' || p.est === 'cai')) { const y = p.est === 'cai' ? this.pouso(p.x, p.y, p.z).y : p.y; mk.a.visible = true; mk.a.position.set(p.x, y + .03, p.z); mk.a.scale.setScalar(1.05 + Math.sin(this.t * 6) * .06) }
+  }
+  segura() { for (const q of this.dedos.values()) if (q.modo === 'cam' || q.modo === 'leva') return true; return false }
+
   /* ---------- quadro a quadro ---------- */
   passo(dt) {
-    if (!this.L) return; this.t += dt; for (const d of this.dedos.values()) { d.t += dt; if (d.modo === 'quase' && d.t > .24) this.pega(d) } this.camera(dt); for (const d of [...this.dedos.values()]) if (d.modo === 'leva') this.leva(d, dt); this.L.passo(dt);
+    if (!this.L) return; this.t += dt; for (const d of this.dedos.values()) { d.t += dt; if (d.modo === 'quase' && d.t > .24) this.pega(d) } this.camera(dt); for (const d of [...this.dedos.values()]) if (d.modo === 'leva') this.leva(d, dt); this.L.passo(dt); this.anda(dt);
     const mus = som.tocando(), bat = som.batida(); for (const p of this.gente) this.passoPessoa(p, dt, mus, bat); this.empurra(dt); for (const o of [...this.coisas]) this.passoCoisa(o, dt, mus, bat); this.regras(dt);
   }
   empurra(dt) { const G = this.gente.filter(p => p.est === 'solto'); for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) { const a = G[i], b = G[j], dx = b.x - a.x, f = .98 - Math.abs(dx); if (f > 0 && Math.abs(a.z - b.z) < .42 && Math.abs(a.y - b.y) < .2) { const s = (dx < 0 ? -1 : 1) * Math.min(f, 1.2 * dt); if (!this.preso(b.x + s, b.z)) b.x += s / 2; if (!this.preso(a.x - s, a.z)) a.x -= s / 2 } } }
@@ -220,8 +266,9 @@ export class Mundo {
     if (p.nu > 0) { p.nu -= dt; if (p.nu <= 0) { this.chapeu(p); if (p.cab) p.cab.g.visible = true } }
     const b = p.b; let pose = 'pe', giro = 0, incl = 0; if (p.est === 'cai') { this.queda(p, dt); pose = p.est === 'cai' ? 'cai' : 'pe'; b.vx = p.vx } else if (p.est === 'mao') pose = 'segura';
     if (p.est === 'sup') { const q = this.lugarDe(p); pose = q.pose; giro = q.giro || 0; incl = q.incl || 0; b.balancoV = q.balancoV || 0; if (p.tr) { const T = p.tr; T.t = Math.min(1, T.t + dt / .3); const e = curva.vai(T.t); p.x = mix(T.x, q.x, e); p.y = mix(T.y, q.y, e) + Math.sin(e * Math.PI) * .32; p.z = mix(T.z, q.z, e); incl *= e; if (T.t >= 1) { p.tr = null; b.amassa(4.5); this.J.som(p.sup.tipo === 'agua' ? 'agua' : 'fofo'); this.fx.solta('poeira', { x: p.x, y: p.y + .1, z: p.z + .3 }, 4); p.sup.ao && p.sup.ao(); if (pose === 'deita') this.J.voz(b, 'bla'); else this.J.voz(b, sorte(['uhu', 'la', 'oi'])); b.sente('feliz', 1.2) } } else { p.x = q.x; p.y = q.y; p.z = q.z } if (pose === 'pe' && p.sup.px === undefined && p.sup.tipo === 'pe') p.est = 'sup' }
+    if (p.est === 'solto' && p.vel > .3) { pose = 'corre'; b.ritmo = 8 + p.vel * 2.2 } if (p.gA && (p.est === 'solto' || p.est === 'cai' || (p.est === 'sup' && p.sup.tipo === 'agua'))) giro = p.gA;
     if (pose === 'pe' && mus) { pose = 'danca'; b.batida = bat + (p.pid.charCodeAt(1) % 2) } b.pose = pose; b.giro = amortece(b.giro || 0, giro, 14, dt); if (Math.abs(giro - (b.giro || 0)) > 3) b.giro = giro; if (p.ladoT > 0) { p.ladoT -= dt; b.lado = p.ladoV } else b.lado = b.lado0 || 0; b.g.rotation.x = incl; this.poePe(p); b.passo(dt);
-    const q = p.est === 'mao' ? p.q : p.est === 'cai' ? this.pouso(p.x, p.y, p.z) : null; if (q) { b.som.position.set(0, q.y - p.y + .014, q.z - p.z); const h = lim((p.y - q.y) / 3, 0, .7); b.som.scale.set(1 - h * .5, 1 - h * .5, 1); b.som.visible = true } else { b.som.position.set(0, .014, 0); b.som.scale.set(1, 1, 1); b.som.visible = pose === 'pe' || pose === 'danca' }
+    const q = p.est === 'mao' ? p.q : p.est === 'cai' ? this.pouso(p.x, p.y, p.z) : null; if (q) { b.som.position.set(0, q.y - p.y + .014, q.z - p.z); const h = lim((p.y - q.y) / 3, 0, .7); b.som.scale.set(1 - h * .5, 1 - h * .5, 1); b.som.visible = true } else { b.som.position.set(0, .014, 0); b.som.scale.set(1, 1, 1); b.som.visible = pose === 'pe' || pose === 'danca' || pose === 'corre' }
     if (pose === 'deita' && !p.tr) { p.zz = (p.zz || 0) - dt; if (p.zz < 0) { p.zz = 1.05; b.cab.getWorldPosition(_a); this.fx.solta('zz', { x: _a.x + .2, y: _a.y + .45, z: _a.z + .3 }, 1) } }
   }
   queda(e, dt) { // gravidade, quique e chegada
@@ -232,9 +279,11 @@ export class Mundo {
     if (!gente && d.quica && v > 1.7) { e.vy = v * d.quica; e.vx *= .86; e.esc.v -= Math.min(9, v * .9); if (v > 2.4) this.J.som(d.som || 'boing'); return } if (!gente && v > 5 && !e.nq) { e.nq = 1; e.vy = v * .26; e.vx *= .5; e.esc.v -= 5; this.J.som('pum'); return }
     e.vx = e.vy = e.vz = 0; e.z = q.z; e.est = 'solto'; this.fx.solta('poeira', { x: e.x, y: e.y + .06, z: e.z + .1 }, gente ? 7 : 3, { esc: gente ? 1 : .7 });
     if (!gente) { e.esc.v -= Math.min(5, 1.5 + v * .5); if (v > 1.5) this.J.som(d.t === 'bicho' ? 'fofo' : 'pum'); salva(); return }
-    e.b.amassa(Math.min(9, 3 + v * .55)); this.J.som('pum'); if (q.s && ['senta', 'cama'].includes(q.s.tipo)) { const a = this.assentos(e).filter(a => a.s === q.s).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; if (a) return this.senta(e, a) } if (q.s && q.s.tipo === 'pe') { if (q.s.px !== undefined && !this.ocupada(q.s, 0, e)) return this.senta(e, { s: q.s, i: 0, x: q.s.px, y: q.s.y, z: q.s.pz }); e.sup = q.s; e.vaga = 0 }
-    if (v > 9) { this.J.voz(e.b, sorte(['uhu', 'ri', 'uau'])); e.b.sente('feliz', 1.2) } if (this.L.pisa && e.y < .1) this.L.pisa(e.x, e.z); const o = this.gente.find(p => p !== e && p.est === 'solto' && Math.abs(p.x - e.x) < 1.15 && Math.abs(p.z - e.z) < .7 && Math.abs(p.y - e.y) < .2); if (o) { // chegou pertinho de alguém: abraço de olhar
-      const s = o.x > e.x ? 1 : -1; e.ladoV = s * .75; o.ladoV = -s * .75; e.ladoT = o.ladoT = 2.2; e.b.sente('amor', 1.8); o.b.sente('feliz', 1.8); o.b.faz('acena'); this.fx.solta('coracao', { x: (e.x + o.x) / 2, y: e.y + 1.5, z: e.z + .4 }, 5, { raio: .25 }); espera(.35, () => this.J.voz(o.b, 'oi')) } salva();
+    e.b.amassa(Math.min(9, 3 + v * .55)); this.J.som('pum'); if (q.s && ['senta', 'cama'].includes(q.s.tipo) && !(e.semSentar > 0)) { const a = this.assentos(e).filter(a => a.s === q.s).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0]; if (a) return this.senta(e, a) } if (q.s && q.s.tipo === 'pe') { if (q.s.px !== undefined && !this.ocupada(q.s, 0, e)) return this.senta(e, { s: q.s, i: 0, x: q.s.px, y: q.s.y, z: q.s.pz }); e.sup = q.s; e.vaga = 0 }
+    if (v > 9) { this.J.voz(e.b, sorte(['uhu', 'ri', 'uau'])); e.b.sente('feliz', 1.2) } if (this.L.pisa && e.y < .1) this.L.pisa(e.x, e.z); this.abraco(e); salva();
+  }
+  abraco(e) { // chegou pertinho de alguém: abraço de olhar
+    const o = this.gente.find(p => p !== e && p.est === 'solto' && Math.abs(p.x - e.x) < 1.15 && Math.abs(p.z - e.z) < .7 && Math.abs(p.y - e.y) < .2); if (!o) return false; const s = o.x > e.x ? 1 : -1; e.ladoV = s * .75; o.ladoV = -s * .75; e.ladoT = o.ladoT = 2.2; e.b.sente('amor', 1.8); o.b.sente('feliz', 1.8); o.b.faz('acena'); this.fx.solta('coracao', { x: (e.x + o.x) / 2, y: e.y + 1.5, z: e.z + .4 }, 5, { raio: .25 }); espera(.35, () => this.J.voz(o.b, 'oi')); return true
   }
   molha(e, s, v) { this.J.som('agua'); this.fx.solta('gota', { x: e.x, y: s.y + .15, z: e.z + .2 }, 16, { v: 3.6, raio: .3 }); this.fx.solta('anel', { x: e.x, y: s.y + .1, z: e.z }, 1, { s: .7 }); e.vx = e.vy = e.vz = 0; if (e.tipo === 'gente') { e.sup = s; e.vaga = 0; e.sx = e.x; e.sz = e.z; e.est = 'sup'; e.tr = null; this.J.voz(e.b, 'uhu'); e.b.sente('feliz', 1.6) } else { e.est = 'solto'; e.agua = s } salva() }
   passoCoisa(o, dt, mus, bat) {

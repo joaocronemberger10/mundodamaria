@@ -20,6 +20,8 @@ Jogo 3D de faz de conta para celular: criar personagens e brincar em cinco lugar
 | `js/audio.js` | sons, vozinhas e música |
 | `js/salvo.js` | o que fica guardado no aparelho |
 
+Para andar: direcional no canto de baixo à esquerda (com a carinha de quem está brincando) e botão de pular à direita; no computador, setas ou WASD e espaço. Arrastar com o dedo continua funcionando (`anda()` e `pula()` em `js/mundo.js`).
+
 O balão "Ô tiôôôô...😁" aparece quando as três estrelas de um lugar são completadas (`tio()` em `js/jogo.js`; o texto fica em `js/tela.js`).
 
 Ao publicar uma mudança que crie ou renomeie arquivos, atualize a lista e o nome do cache em `sw.js`.
