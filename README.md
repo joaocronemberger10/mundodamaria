@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="icone-192.png" alt="Ícone do Mundo da Maria" width="96" height="96" />
-
 # Mundo da Maria
 
 **Um mundo 3D de faz de conta que cabe no navegador.**
