@@ -10,7 +10,7 @@ const TURMA = {
   p3: { v: { cab: 1, cabCor: 10, pele: 0, cabeca: 5, cabecaCor: 9, blusa: 4, blusaCor: 9, blusaCor2: 4, olho: 4, olhoCor: 3, voz: 1 }, lug: 'salao' },
   p4: { v: { cab: 0, cabCor: 7, pele: 0, oculos: 1, oculosCor: 8, blusa: 5, blusaCor: 8, extra: 1, olhoCor: 1, boca: 3, voz: 2 }, lug: 'praia' }
 };
-const novo = () => ({ v: 2, mudo: 0, ultima: 'p1', prox: 5, gente: JSON.parse(JSON.stringify(TURMA)), ordem: ['p1', 'p2', 'p3', 'p4'], lug: {}, bolsa: [], premio: 0, dica: 0 });
+const novo = () => ({ v: 2, mudo: 0, ultima: 'p1', prox: 5, gente: JSON.parse(JSON.stringify(TURMA)), ordem: ['p1', 'p2', 'p3', 'p4'], lug: {}, bolsa: [], premio: 0, dica: 0, anda: 0 });
 const IDS = ['casa', 'salao', 'feira', 'praia', 'palco'], num = (x, p = 0) => Number.isFinite(x) ? x : p;
 function confere(j) { // arruma qualquer coisa estranha que tenha ficado guardada
   const s = { ...novo(), ...j }; for (const p in s.gente) { const g = s.gente[p]; if (!g || !g.v) delete s.gente[p]; else { g.v = completa(g.v); if (!IDS.includes(g.lug)) g.lug = 'casa' } }
