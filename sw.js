@@ -1,5 +1,5 @@
 // Rede primeiro (para receber atualizações). Sem internet, ou com ela muito lenta, usa a cópia guardada no aparelho.
-const CACHE = 'mundo-v3', ESPERA = 3000;
+const CACHE = 'mundo-v4', ESPERA = 3000;
 const ARQ = ['./', 'index.html', 'estilo.css', 'manifest.webmanifest', 'fonte/fredoka.woff2', 'js/lib/three.module.min.js',
   ...['jogo', 'base', 'motor', 'efeitos', 'audio', 'salvo', 'boneco', 'cabelos', 'roupas', 'adornos', 'objetos', 'icones', 'letras', 'planeta', 'mundo', 'tela', 'editor'].map(n => `js/${n}.js`),
   ...['comum', 'casa', 'salao', 'feira', 'praia', 'palco'].map(n => `js/lugares/${n}.js`),
