@@ -11,7 +11,7 @@ Sem anúncios, sem compras, sem login. Funciona até sem internet.
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES%20Modules-F7DF1E?logo=javascript&logoColor=black) ![Three.js](https://img.shields.io/badge/Three.js-r170-000000?logo=threedotjs&logoColor=white) ![PWA](https://img.shields.io/badge/PWA-offline-5A0FC8?logo=pwa&logoColor=white) ![Build](https://img.shields.io/badge/Build-nenhum-2EA44F) ![Modelos 3D](https://img.shields.io/badge/Modelos%203D-100%25%20c%C3%B3digo-FF5F8F)
 
-[**Brincar agora**](https://mundodamaria.vercel.app) · [Lugares](#os-cinco-lugares) · [Recursos](#recursos) · [Como foi feito](#como-foi-feito) · [Rodar localmente](#rodar-localmente)
+[**Brincar agora**](https://joaocronemberger10.github.io/mundodamaria/) · [Lugares](#os-cinco-lugares) · [Recursos](#recursos) · [Como foi feito](#como-foi-feito) · [Rodar localmente](#rodar-localmente)
 
 </div>
 
