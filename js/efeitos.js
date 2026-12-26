@@ -1,0 +1,44 @@
+// Partículas: estrelas, corações, bolhas, confete, fumaça... tudo num desenho só.
+import { THREE, TAU, tela, entre, sorte, lim, cor, cCoracao, cEstrela } from './base.js';
+const TIPOS = ['estrela', 'coracao', 'bolha', 'fumaca', 'confete', 'gota', 'nota', 'nota2', 'zz', 'brilho', 'moeda', 'folha', 'flor', 'bola', 'anel', 'floco'];
+const PADRAO = {
+  estrela: { g: -1.2, v: 2.4, s: .26, d: 1, c: ['#ffd23f', '#ffe98a', '#ffffff'], gira: 4 }, coracao: { g: 1.1, v: .7, s: .28, d: 1.5, c: ['#ff5f8f', '#ff9ec4', '#ff3f6f'], onda: 1 },
+  bolha: { g: .5, v: .5, s: .3, d: 3.2, c: ['#ffffff'], onda: 1 }, fumaca: { g: .5, v: .8, s: .55, d: 1, c: ['#ffffff'], cresce: 1.4 }, confete: { g: -3.2, v: 5, s: .17, d: 2.6, c: ['#ff5f8f', '#ffd23f', '#39c6f0', '#7ed957', '#8a5cf6', '#ff8a3c'], gira: 9, ar: 1.4 },
+  gota: { g: -7, v: 2.6, s: .15, d: .8, c: ['#8fdcff', '#c6efff'] }, nota: { g: .9, v: .8, s: .34, d: 1.5, c: ['#ff5f8f', '#8a5cf6', '#1fbf8f', '#ff8a3c', '#3d7bff'], onda: 1 }, zz: { g: .55, v: .25, s: .32, d: 2, c: ['#ffffff'], onda: 1 },
+  brilho: { g: 0, v: .5, s: .26, d: .8, c: ['#ffffff', '#fff3b8', '#ffd6ee'], gira: 1 }, moeda: { g: -8, v: 4, s: .26, d: 1.1, c: ['#ffd23f'] }, folha: { g: -1, v: 1.6, s: .24, d: 1.8, c: ['#63c74f', '#8bd45a', '#4fae4a'], gira: 3, ar: 1.5 }, flor: { g: -1, v: 1.8, s: .26, d: 1.8, c: ['#ff9ec4', '#ffffff', '#ffd23f', '#c89bff'], gira: 2, ar: 1.2 },
+  migalha: { t: 'bola', g: -7, v: 1.9, s: .09, d: .7, c: ['#ffd9a0'] }, areia: { t: 'bola', g: -6, v: 2, s: .09, d: .8, c: ['#f7d9a0', '#e8bf7a'] }, poeira: { t: 'fumaca', g: .2, v: 1.1, s: .34, d: .55, c: ['#ffffff'], cresce: .7, chato: 1 }, anel: { g: 0, v: 0, s: .3, d: .5, c: ['#ffffff'], cresce: 3 }, fogo: { t: 'bola', g: 1.4, v: 1, s: .28, d: .55, c: ['#ffd23f', '#ff8a3c', '#ff4b4b'], cresce: -.3 }, floco: { g: -.35, v: .4, s: .2, d: 4, c: ['#ffffff'], onda: 1, gira: 1 }, vento: { t: 'anel', g: 0, v: 2.5, s: .16, d: .6, c: ['#ffffff'], cresce: .5 }
+};
+function atlas() {
+  return tela(512, 512, x => {
+    const em = (n, fn) => { const i = TIPOS.indexOf(n); x.save(); x.translate((i % 4) * 128 + 64, Math.floor(i / 4) * 128 + 64); x.fillStyle = x.strokeStyle = '#fff'; x.lineCap = x.lineJoin = 'round'; fn(); x.restore() }, F = (f, k, n = 60) => { x.beginPath(); for (let i = 0; i < n; i++) { const p = f(i / n); x[i ? 'lineTo' : 'moveTo'](p[0] * k, -p[1] * k) } x.closePath(); x.fill() }, B = (a, b, r) => { x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill() };
+    em('estrela', () => F(cEstrela(1, .52), 54)); em('coracao', () => { F(cCoracao(1), 50); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,255,255,1)' });
+    em('bolha', () => { const g = x.createRadialGradient(0, 0, 30, 0, 0, 56); g.addColorStop(0, 'rgba(255,255,255,.06)'); g.addColorStop(.7, 'rgba(200,235,255,.22)'); g.addColorStop(.93, 'rgba(255,220,250,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; B(0, 0, 56); x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.ellipse(-20, -24, 12, 8, -.7, 0, TAU); x.fill(); B(22, 24, 4) });
+    em('fumaca', () => { const g = x.createRadialGradient(0, 0, 0, 0, 0, 58); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; B(0, 0, 58) });
+    em('confete', () => { x.beginPath(); x.roundRect(-26, -40, 52, 80, 8); x.fill() }); em('gota', () => { x.beginPath(); x.moveTo(0, -50); x.bezierCurveTo(10, -20, 34, 0, 34, 20); x.arc(0, 20, 34, 0, Math.PI); x.bezierCurveTo(-34, 0, -10, -20, 0, -50); x.fill() });
+    em('nota', () => { x.save(); x.translate(-14, 30); x.rotate(-.35); x.scale(1.3, 1); B(0, 0, 18); x.restore(); x.lineWidth = 10; x.beginPath(); x.moveTo(7, 26); x.lineTo(7, -44); x.quadraticCurveTo(12, -18, 34, -14); x.stroke() }); em('nota2', () => { for (const s of [-1, 1]) { x.save(); x.translate(s * 26 - 10, 32); x.rotate(-.35); x.scale(1.3, 1); B(0, 0, 15); x.restore() } x.lineWidth = 9; x.beginPath(); x.moveTo(-19, 28); x.lineTo(-19, -34); x.lineTo(33, -44); x.lineTo(33, 28); x.stroke(); x.lineWidth = 16; x.beginPath(); x.moveTo(-19, -28); x.lineTo(33, -38); x.stroke() });
+    em('zz', () => { x.lineWidth = 16; x.beginPath(); x.moveTo(-28, -30); x.lineTo(28, -30); x.lineTo(-28, 32); x.lineTo(28, 32); x.stroke() }); em('brilho', () => { x.beginPath(); for (let i = 0; i <= 64; i++) { const a = i / 64 * TAU, r = 12 + 48 * Math.abs(Math.cos(a * 2)) ** 7; x[i ? 'lineTo' : 'moveTo'](r * Math.cos(a), r * Math.sin(a)) } x.fill(); const g = x.createRadialGradient(0, 0, 0, 0, 0, 44); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; B(0, 0, 44) });
+    em('moeda', () => { B(0, 0, 50); x.globalCompositeOperation = 'destination-out'; x.lineWidth = 7; x.beginPath(); x.arc(0, 0, 37, 0, TAU); x.stroke(); F(cEstrela(1, .52), 22) }); em('folha', () => { x.beginPath(); x.moveTo(0, -52); x.bezierCurveTo(44, -20, 34, 34, 0, 52); x.bezierCurveTo(-34, 34, -44, -20, 0, -52); x.fill() }); em('flor', () => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; B(Math.sin(a) * 27, -Math.cos(a) * 27, 23) } x.globalCompositeOperation = 'destination-out'; B(0, 0, 11) });
+    em('bola', () => B(0, 0, 50)); em('anel', () => { x.lineWidth = 10; x.beginPath(); x.arc(0, 0, 48, 0, TAU); x.stroke() }); em('floco', () => { x.lineWidth = 9; for (let i = 0; i < 3; i++) { x.rotate(TAU / 6); x.beginPath(); x.moveTo(0, -46); x.lineTo(0, 46); x.stroke(); for (const s of [-1, 1]) { x.beginPath(); x.moveTo(-14, s * 40); x.lineTo(0, s * 26); x.lineTo(14, s * 40); x.stroke() } } });
+  });
+}
+export class Efeitos {
+  constructor(max = 420) {
+    this.max = max; this.p = []; const g = this.geo = new THREE.BufferGeometry(); this.a = {}; for (const [n, k] of [['position', 3], ['aC', 4], ['aS', 3]]) { const b = new THREE.BufferAttribute(new Float32Array(max * k), k); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); this.a[n] = b }
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { m: { value: atlas() }, h: { value: 400 } }, transparent: true, depthWrite: false,
+      vertexShader: 'attribute vec4 aC;attribute vec3 aS;varying vec4 vC;varying vec2 vS;uniform float h;void main(){vC=aC;vS=aS.yz;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(aS.x*h*projectionMatrix[1][1]*.5/-p.z,300.);}',
+      fragmentShader: 'uniform sampler2D m;varying vec4 vC;varying vec2 vS;void main(){vec2 q=gl_PointCoord-.5;float c=cos(vS.x),s=sin(vS.x);q=mat2(c,s,-s,c)*q;if(max(abs(q.x),abs(q.y))>.5)discard;float i=vS.y;vec2 u=(vec2(mod(i,4.),floor(i/4.))+q+.5)/4.;vec4 t=texture2D(m,vec2(u.x,1.-u.y));gl_FragColor=vec4(vC.rgb*t.rgb,t.a*vC.a);if(gl_FragColor.a<.01)discard;\n#include <colorspace_fragment>\n}'
+    });
+    this.pts = new THREE.Points(g, this.mat); this.pts.frustumCulled = false; this.pts.renderOrder = 8;
+  }
+  solta(tipo, pos, n = 8, o = {}) {
+    const q = { ...PADRAO[tipo], ...o }, t = TIPOS.indexOf(q.t || tipo), r = o.raio || .1;
+    for (let i = 0; i < n; i++) { if (this.p.length >= this.max) this.p.shift(); const a = entre(0, TAU), b = o.dir ? entre(-.45, .45) : 0, v = q.v * entre(.5, 1); let vx = Math.cos(a) * v * .75, vy = q.g < 0 ? entre(.35, 1) * v : entre(.2, .8) * v, vz = Math.sin(a) * v * .5; if (q.chato) vy *= .15; if (o.dir) { vx = o.dir[0] * v + b; vy = o.dir[1] * v + entre(-.45, .45); vz = o.dir[2] * v + entre(-.3, .3) } this.p.push({ t: tipo === 'nota' && i % 2 ? TIPOS.indexOf('nota2') : t, x: pos.x + entre(-r, r), y: pos.y + entre(-r, r), z: pos.z + entre(-r, r) * .6, vx, vy, vz, g: q.g, s: q.s * entre(.7, 1.15) * (o.esc || 1), d: q.d * entre(.75, 1.15), i: 0, r: q.gira ? entre(0, TAU) : entre(-.2, .2), vr: q.gira ? entre(-1, 1) * q.gira : 0, c: cor(sorte(o.cores || q.c)), on: q.onda ? entre(0, 9) : 0, cr: q.cresce || 0, ar: q.ar || 0, chao: o.chao ?? -9 }) }
+  }
+  passo(dt, altura) {
+    this.mat.uniforms.h.value = altura; const P = this.a.position.array, C = this.a.aC.array, S = this.a.aS.array; let n = 0; this.p = this.p.filter(p => (p.i += dt) < p.d);
+    for (const p of this.p) { p.vy += p.g * dt; if (p.ar) { const k = Math.exp(-p.ar * dt); p.vx *= k; p.vz *= k; if (p.vy < -1.1) p.vy = -1.1 } p.x += p.vx * dt + (p.on ? Math.sin(p.on + p.i * 4) * dt * .3 : 0); p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < p.chao) { p.y = p.chao; p.vx = p.vy = p.vz = 0; p.vr = 0 } p.r += p.vr * dt; const k = p.i / p.d, a = k < .12 ? k / .12 : k > .65 ? (1 - k) / .35 : 1; P[n * 3] = p.x; P[n * 3 + 1] = p.y; P[n * 3 + 2] = p.z; C[n * 4] = p.c.r; C[n * 4 + 1] = p.c.g; C[n * 4 + 2] = p.c.b; C[n * 4 + 3] = a; S[n * 3] = p.s * (1 + p.cr * k) * Math.min(1, .3 + k * 8) * 1.25; S[n * 3 + 1] = p.r; S[n * 3 + 2] = p.t; n++ }
+    this.geo.setDrawRange(0, n); for (const k in this.a) { this.a[k].needsUpdate = true; this.a[k].clearUpdateRanges(); this.a[k].addUpdateRange(0, n * this.a[k].itemSize) }
+  }
+  limpa() { this.p = [] }
+}
