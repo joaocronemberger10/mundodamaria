@@ -13,6 +13,7 @@ import { S, carrega, lugar, salva, salvaJa, aoSalvar, album, guardaFoto } from '
 import * as som from './audio.js';
 
 const $ = id => document.getElementById(id), jogo = $('jogo'), tela = $('c'), medidas = $('medidas'), IDS = LUGARES.map(l => l.id), dorme = ms => new Promise(r => setTimeout(r, ms)), quadros = n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f() });
+const TEC = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }, teclas = new Set();
 let M, fx, P, letra, mundo, ed, T, modo = '', volta = null, ocupado = false, em = false, topo = 0, ant = 0, tMapa = 0, tDica = 0, alt = 8.2, cy = 1.5, altA = 8.2, cyA = 1.5, tio = null, dedoMapa = null, dedoEd = null; const trab = [], _v = new THREE.Vector3(), _n = new THREE.Vector3();
 
 /* ---------- a ponte entre os cenários e o jogo ---------- */
@@ -24,7 +25,8 @@ const J = {
   foto: () => album()[album().length - 1], verFoto() { if (!T.foto()) { J.fotografa() } }, fotoMudou() { mundo.L && mundo.L.fotoNova && mundo.L.fotoNova() },
   editar(b, fim) { abreEditor(b.p.pid, { deLugar: 1 }, fim) },
   /* vindo do mundo */
-  pegou() { S.dica = 1; T.dica(null); T.fechaBolsa() }, levando(d) { if (d.e.tipo === 'coisa') T.brilhaBolsa(T.naBolsa(d.x, d.y)) }, tocou(p) { T.vista(p) }, naBolsa(x, y) { T.brilhaBolsa(false); return T.naBolsa(x, y) },
+  pegou() { S.dica = 1; T.dica(null); T.fechaBolsa() }, mudouEu() { T.poeEu() }, andou() { if (!S.anda) { S.anda = 1; tDica = -6; salva() } },
+  pula() { if (modo !== 'lugar' || ocupado || T.aberto()) return; const p = mundo.ult || mundo.principal(); if (p) mundo.pula(p); J.andou() }, levando(d) { if (d.e.tipo === 'coisa') T.brilhaBolsa(T.naBolsa(d.x, d.y)) }, tocou(p) { T.vista(p) }, naBolsa(x, y) { T.brilhaBolsa(false); return T.naBolsa(x, y) },
   guardaNaBolsa(o) { if (S.bolsa.length >= 10) { som.toca('fecha'); return mundo.cai(o, 1.5, 5) } S.bolsa.push(o.id); som.toca('guarda'); mundo.some(o, null); T.pulaBolsa(); salva() },
   tiraDaBolsa(i, e) { const id = S.bolsa.splice(i, 1)[0]; if (!id) return; T.conta(); const p = J.local(e), q = mundo.emZ(p.x, p.y, .6), o = mundo.nasce(id, { x: q.x, y: Math.max(.2, q.y), z: .6 }); if (!o) return; o.est = 'solto'; const d = { id: e.pointerId, x: p.x, y: p.y, x0: p.x, y0: p.y, t: 0, modo: 'quase', e: o }; mundo.dedos.set(e.pointerId, d); mundo.pega(d); salva() },
   comeu(p) { if (mundo.id !== 'casa') return; const v = lugar('casa').v; v.comeu = (v.comeu || 0) + 1; if (v.comeu >= 3) J.estrela(1) },
@@ -80,9 +82,12 @@ function toques() {
     const p = J.local(e); if (dedoMapa && e.pointerId === dedoMapa.id) { const d = dedoMapa; dedoMapa = null; P.solta(); if (d.m || c || ocupado) return; mundo.raioT.setFromCamera({ x: p.x / M.w * 2 - 1, y: 1 - p.y / M.h * 2 }, M.cam); const q = P.pega(mundo.raioT.ray); if (q === 'eu') { P.quem.faz(sorte(['pula', 'acena', 'gira', 'ri', 'palma'])); J.voz(P.quem, sorte(['oi', 'uhu', 'la', 'ri'])); brilhaEm(P.quem, 5) } else if (modo === 'inicio') J.comeca(); else if (q >= 0) J.entrar(q) }
     else if (dedoEd && e.pointerId === dedoEd.id) { const t = Math.abs(p.x - dedoEd.x0) < 8; dedoEd = null; ed.soltou(); if (t && ed.b) { ed.b.faz(sorte(['pula', 'acena', 'ri', 'palma', 'gira'])); J.voz(ed.b, sorte(['oi', 'uhu', 'la', 'ri'])) } } else if (mundo.dedos.has(e.pointerId)) mundo.cima(e.pointerId, p.x, p.y, c);
   }; addEventListener('pointerup', e => sobe(e, false)); addEventListener('pointercancel', e => sobe(e, true));
+  addEventListener('keydown', e => { if (modo !== 'lugar' || T.aberto()) return; if (TEC[e.code]) { e.preventDefault(); if (!teclas.has(e.code)) J.andou(); teclas.add(e.code) } else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) J.pula() } }); addEventListener('keyup', e => { teclas.delete(e.code); if (e.code === 'Space' && modo === 'lugar') e.preventDefault() }); addEventListener('blur', () => teclas.clear()); // setas ou WASD andam, espaço pula
   for (const n of ['contextmenu', 'gesturestart', 'dblclick', 'selectstart', 'dragstart']) document.addEventListener(n, e => e.preventDefault()); document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { salvaJa(); som.dorme(); M.r.setAnimationLoop(null) } else { ant = 0; M.r.setAnimationLoop(quadro); som.acorda(); if (modo === 'mapa') som.ambiente('mapa'); if (modo === 'lugar') som.ambiente({ praia: 'mar', feira: 'passaro' }[mundo.id]) } }); addEventListener('pagehide', salvaJa); addEventListener('resize', mede); addEventListener('orientationchange', () => setTimeout(mede, 250)); tela.addEventListener('webglcontextlost', e => { e.preventDefault(); salvaJa() }); tela.addEventListener('webglcontextrestored', () => location.reload());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { teclas.clear(); T.soltaDir(); salvaJa(); som.dorme(); M.r.setAnimationLoop(null) } else { ant = 0; M.r.setAnimationLoop(quadro); som.acorda(); if (modo === 'mapa') som.ambiente('mapa'); if (modo === 'lugar') som.ambiente({ praia: 'mar', feira: 'passaro' }[mundo.id]) } }); addEventListener('pagehide', salvaJa); addEventListener('resize', mede); addEventListener('orientationchange', () => setTimeout(mede, 250)); tela.addEventListener('webglcontextlost', e => { e.preventDefault(); salvaJa() }); tela.addEventListener('webglcontextrestored', () => location.reload());
 }
+
+function direcao() { if (T.dir.on) return T.dir; let x = 0, y = 0; for (const k of teclas) { x += TEC[k][0]; y += TEC[k][1] } const n = Math.hypot(x, y); return n ? { x: x / n, y: y / n } : null }
 
 /* ---------- o laço ---------- */
 function quadro(t) {
@@ -93,7 +98,7 @@ function passa(dt) {
     tMapa += dt; P.passo(dt); alt = amortece(alt, altA, 3.2, dt); cy = amortece(cy, cyA, 3.2, dt); const c = M.cam, k = Math.max(1, 1.42 / (M.w / M.h)), a = alt * k, i = .13, d = a / 2 / Math.tan(c.fov * Math.PI / 360), dx = Math.sin(tMapa * .35) * .12; c.position.set(dx, cy + d * i, d * Math.sqrt(1 - i * i)); c.lookAt(0, cy, 0); c.updateMatrixWorld(); M.foco.set(0, .6, 0); M.alcance(Math.min(8, a / 2 * M.w / M.h + .6), 5.2); if (letra.visible) { letra.userData.passo(U.t.value, dt); letra.scale.setScalar(Math.max(.001, .74 * letra.escala)); letra.position.y = 3.02 + letra.sobe }
     if (Math.abs(P.vel) > .4) { P.cp = (P.cp || 0) - dt * lim(Math.abs(P.vel), .6, 2); if (P.cp < 0) { P.cp = .24; som.toca('corre') } } if (modo === 'mapa') T.rotulos(P);
   } else if (modo === 'lugar') {
-    mundo.passo(dt); if (T.vp) { const p = T.vp; if (mundo.gente.includes(p) && p.est !== 'mao') { p.b.cab.getWorldPosition(_v); _v.x += .78; _v.y += .42; T.poeVista(J.naTela(_v)) } else T.vp = null } if (!S.dica) { tDica += dt; const p = mundo.ult; if (tDica > 3 && p && p.est !== 'mao' && !T.aberto() && !tio) { p.b.tronco.getWorldPosition(_v); T.dica(J.naTela(_v)) } else T.dica(null) }
+    const d = T.aberto() ? null : direcao(); mundo.dir = d; mundo.dirOn = !!d; mundo.passo(dt); if (T.vp) { const p = T.vp; if (mundo.gente.includes(p) && p.est !== 'mao') { p.b.cab.getWorldPosition(_v); _v.x += .78; _v.y += .42; T.poeVista(J.naTela(_v)) } else T.vp = null } if (!S.dica || !S.anda) { tDica += dt; const p = mundo.ult, livre = tDica > 3 && !T.aberto() && !tio; if (livre && !S.anda) T.dica(T.ondeDir(), 'dir'); else if (livre && !S.dica && p && p.est !== 'mao') { p.b.tronco.getWorldPosition(_v); T.dica(J.naTela(_v)) } else T.dica(null) }
     if (tio) { tio.t -= dt; tio.h -= dt; const b = tio.p.b; if (tio.t <= 0 || !mundo.gente.includes(tio.p)) { if (tio.perto && mundo.ak === 1.18) mundo.ak = 1; tio = null; T.balao(false) } else { b.cab.getWorldPosition(_v); _v.y += (b.cabelo.topo + (tio.p.cab ? .35 : .12)) * .95; T.poeBalao(J.naTela(_v)); if (tio.h < 0) { tio.h = .5; fx.solta('coracao', { x: _v.x, y: _v.y - .3, z: _v.z + .3 }, 2, { raio: .5 }) } } }
   } else if (modo === 'editor') ed.passo(dt);
 }
